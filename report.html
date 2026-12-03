@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sowers 月次レポート</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="月次レポート">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 経営者が月初にひと目で見る速報。数字が主役
+   IDEA: 月次の成績表（スコアカード）
+   PICTURE: ミント色の帯に今月の主要数字、下に教室ごとの表とバー
+   COLOUR and TYPE: 白黒＋ミント。Space Grotesk の大きな数字と Inter
+   LAYOUT: スマホ1列。月の切替→数字→教室→LINE→推移 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#e6e6e6,#262626);--mint:light-dark(#b8f5d0,#123a26);--mink:light-dark(#0a3d22,#b8f5d0);--up:light-dark(#0b7a3b,#5fe39a);--down:light-dark(#c2261b,#ff7b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:22px max(5vw,16px)}
+.top{background:var(--mint);color:var(--mink)}
+.wrap{max-width:900px;margin:0 auto}
+h1{font:700 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+select{font:600 16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit}
+.lead{margin:14px 0 0;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:18px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.k b{display:block;font:700 clamp(30px,8vw,40px)/1.05 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.k span{display:block;font-size:13px;opacity:.85}
+.k small{display:block;font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+td.a{color:var(--mut);font-size:12px}
+.up{color:var(--up)}.down{color:var(--down)}
+.bars{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{height:14px;background:var(--ink);border-radius:3px}
+.bar.b{background:var(--down);opacity:.8}
+.pair{display:grid;gap:3px}
+.leg{font-size:12px;color:var(--mut);margin:-4px 0 8px}
+.note{font-size:13px;color:var(--mut)}
+details{font-size:13px;color:var(--mut)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#gate{max-width:420px;margin:0 auto;padding:40px 20px}
+#gate input{display:block;width:100%;font-size:16px;min-height:46px;padding:0 12px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#gate button{width:100%;min-height:48px;font:600 16px Inter,sans-serif;border:0;border-radius:10px;background:var(--ink);color:var(--bg);margin-top:8px}
+#gate p{color:var(--mut);font-size:14px}
+</style></head><body>
+<div id="gate"><h1>sowers 月次レポート</h1><p id="gmsg">読み込み中…</p>
+<form id="glogin" hidden><input id="gem" type="email" autocomplete="username" placeholder="メールアドレス" required><input id="gpw" type="password" autocomplete="current-password" placeholder="パスワード" required><button>教室アプリと同じアカウントでログイン</button></form></div>
+<main id="app" hidden>
+<section class="band top"><div class="wrap">
+  <div class="head"><h1>sowers 月次レポート</h1><select id="m" aria-label="月"></select></div>
+  <p class="lead" id="lead"></p>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+<section class="band"><div class="wrap"><h2>教室ごと</h2><div class="scroll"><table id="cls"></table></div></div></section>
+<section class="band"><div class="wrap"><h2>公式LINE（教室以外）</h2><div class="scroll"><table id="line"></table></div></div></section>
+<section class="band"><div class="wrap">
+  <h2>教室の入会・退会</h2><p class="leg">黒＝入会　赤＝退会</p><div class="bars" id="t1"></div>
+</div></section>
+<section class="band"><div class="wrap"><h2>公式LINE 友だち追加</h2><div class="bars" id="t2"></div></div></section>
+<section class="band"><div class="wrap"><h2>サークル 新規登録</h2><div class="bars" id="t3"></div></div></section>
+<section class="band"><div class="wrap">
+  <p class="note" id="upd"></p>
+  <details><summary>数字の決まり</summary>
+  <p>入会：教室アプリに保護者が登録した入会月。退会：最後に在籍した月（その月末で退会）。在籍：集計した日の人数。<br>公式LINE 追加：その月に友だち追加した人数。純増：ブロックを除いた友だちの増減。<br>クラブ 体験：体験を始めた月。サークル 新規登録：アプリに登録した人数。<br>HP 閲覧数：各HPが開かれた回数（2026年12月から）。訪問者：同じ端末はその月1人。LINEボタン：HPの公式LINEボタンが押された回数。<br>経理・コンビニ支出・同窓会・採用の公式LINEは数えていません。</p></details>
+</div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+function start(D){
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has = v => v !== null && v !== undefined && v !== '';
+const n = v => has(v) ? String(v) : '—';
+const sg = v => !has(v) ? '—' : v > 0 ? '+' + v : String(v);
+const tone = v => has(v) && v > 0 ? 'up' : has(v) && v < 0 ? 'down' : '';
+const ym = m => Number(m.slice(0,4)) + '年' + Number(m.slice(5,7)) + '月';
+const md = d => d ? Number(d.slice(5,7)) + '月' + Number(d.slice(8,10)) + '日' : '';
+const sum = (rows, f) => rows.reduce((a, r) => a + (has(r[f]) ? Number(r[f]) : 0), 0);
+const months = [...new Set(D.cls.filter(r => has(r.joined)).map(r => r.month))].sort();
+const sel = document.getElementById('m');
+sel.innerHTML = months.slice().reverse().map(m => `<option value="${m}">${ym(m)}</option>`).join('');
+function render(month) {
+  const c = D.cls.filter(r => r.month === month), l = D.line.filter(r => r.month === month);
+  const club = D.cc.find(r => r.month === month && r.business === 'クラブ') || {};
+  const cir = D.cc.find(r => r.month === month && r.business === 'サークル') || {};
+  const joined = sum(c,'joined'), left = sum(c,'left'), net = joined - left;
+  const stu = c.some(r => has(r.students)) ? sum(c,'students') : null;
+  const asof = (c.find(r => has(r.students_as_of)) || {}).students_as_of;
+  const hpr = c.concat([club, cir]).filter(r => has(r.hp_views));
+  const hp = hpr.length ? sum(hpr,'hp_views') : null;
+  const ln = sum(l,'net'), la = sum(l,'adds'), lb = sum(l,'blocks');
+  document.getElementById('lead').textContent = `${ym(month)}は、教室の生徒が${sg(net)}（入会${joined}・退会${left}）、公式LINEの友だちが${sg(ln)}でした。`;
+  const k = [
+    ['教室の生徒 増減', sg(net), `入会 ${joined}・退会 ${left}` + (stu !== null ? `<br>在籍 ${stu}名（${md(asof)}時点）` : '')],
+    ['公式LINE 純増', sg(ln), `追加 ${la}・ブロック ${lb}`],
+    ['HP 閲覧数', n(hp), hp !== null ? `訪問者 ${sum(hpr,'hp_visitors')}・LINEボタン ${sum(hpr,'hp_line')}` : '2026年12月から計測'],
+    ['クラブ 体験', n(club.trials), `入会 ${n(club.joined)}・退会 ${n(club.left)}` + (has(club.members) ? `<br>会員 ${club.members}名` : '')],
+    ['サークル 新規登録', n(cir.joined), has(cir.members) ? `会員 ${cir.members}名` : '']
+  ];
+  document.getElementById('kpis').innerHTML = k.map(([t,v,s]) => `<div class="k"><span>${t}</span><b>${esc(v)}</b><small>${s}</small></div>`).join('');
+  document.getElementById('cls').innerHTML = '<tr><th>教室</th><th>地域</th><th>在籍</th><th>入会</th><th>退会</th><th>増減</th><th>HP閲覧</th><th>LINE追加</th><th>LINE純増</th></tr>' +
+    c.map(r => `<tr><td>${esc(r.unit)}</td><td class="a">${esc(r.area)}</td><td>${n(r.students)}</td><td>${n(r.joined)}</td><td>${n(r.left)}</td><td class="${tone(r.net)}">${sg(r.net)}</td><td>${n(r.hp_views)}</td><td>${n(r.line_adds)}</td><td class="${tone(r.line_net)}">${sg(r.line_net)}</td></tr>`).join('');
+  const ord = {'クラブ':0,'サークル':1,'窓口':2};
+  document.getElementById('line').innerHTML = '<tr><th>アカウント</th><th>区分</th><th>追加</th><th>ブロック</th><th>純増</th><th>友だち</th></tr>' +
+    l.filter(r => r.group !== '教室').sort((a,b) => ord[a.group]-ord[b.group] || b.friends-a.friends)
+     .map(r => `<tr><td>${esc(r.account)}</td><td class="a">${esc(r.group)}</td><td>${r.adds}</td><td>${r.blocks}</td><td class="${tone(r.net)}">${sg(r.net)}</td><td>${r.friends}</td></tr>`).join('');
+}
+function bars(id, rows, keys) {
+  const max = Math.max(1, ...rows.flatMap(r => keys.map(k => r[k] || 0)));
+  document.getElementById(id).innerHTML = rows.map(r => `<div class="row"><span>${Number(r.month.slice(5,7))}月</span><div class="pair">${keys.map((k,i) => `<div class="bar${i ? ' b' : ''}" style="width:${(r[k]||0)/max*100}%"></div>`).join('')}</div><span>${keys.map(k => r[k]||0).join('・')}</span></div>`).join('');
+}
+const by = (rows, f) => { const o = {}; rows.forEach(r => { o[r.month] = o[r.month] || {month:r.month}; f(o[r.month], r); }); return Object.values(o).sort((a,b) => a.month < b.month ? -1 : 1); };
+bars('t1', by(D.cls.filter(r => has(r.joined)), (o,r) => { o.j = (o.j||0) + r.joined; o.l = (o.l||0) + (r.left||0); }), ['j','l']);
+bars('t2', by(D.line, (o,r) => { o.a = (o.a||0) + r.adds; }), ['a']);
+bars('t3', D.cc.filter(r => r.business === 'サークル').map(r => ({month:r.month, s:r.joined})), ['s']);
+document.getElementById('upd').textContent = '更新：' + D.updated;
+sel.addEventListener('change', () => render(sel.value));
+render(months[months.length - 1]);
+}
+(async () => {
+  const msg = document.getElementById('gmsg'), form = document.getElementById('glogin');
+  const db = window.supabase.createClient('https://ihdrkukgeqqktzxmlrzy.supabase.co', 'sb_publishable_-Q-BiuJ-PqeUG04nOcVnRA_LL9Ri3J3',
+    {auth: {persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'sowers-gym-auth'}});
+  async function load() {
+    const {data: {session}} = await db.auth.getSession();
+    if (!session) { msg.textContent = '教室アプリと同じアカウントでログインしてください。'; form.hidden = false; return; }
+    const r = await db.from('monthly_report').select('data,updated_at').eq('id', 'latest').maybeSingle();
+    if (r.error || !r.data) { msg.textContent = r.error ? '読み込めませんでした：' + r.error.message : 'このアカウントでは見られません。'; return; }
+    document.getElementById('gate').hidden = true; document.getElementById('app').hidden = false;
+    start(r.data.data);
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); msg.textContent = 'ログイン中…';
+    const {error} = await db.auth.signInWithPassword({email: document.getElementById('gem').value.trim(), password: document.getElementById('gpw').value});
+    if (error) { msg.textContent = 'ログインできませんでした：' + error.message; return; }
+    form.hidden = true; load();
+  });
+  try { await load(); } catch (e) { msg.textContent = '読み込めませんでした：' + e.message; }
+})();
+</script>
+</body></html>
